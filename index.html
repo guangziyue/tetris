@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>俄罗斯方块 - Tetris</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 用户登录/设置模态框 -->
+    <div id="user-modal" class="modal">
+        <div class="modal-content">
+            <h2>🎮 欢迎来到俄罗斯方块</h2>
+            <p class="modal-subtitle">请设置您的游戏信息</p>
+            <form id="user-form">
+                <div class="form-group">
+                    <label for="username">玩家昵称 *</label>
+                    <input type="text" id="username" placeholder="请输入您的昵称" required maxlength="20">
+                </div>
+                <div class="form-group">
+                    <label for="signature">个性签名</label>
+                    <input type="text" id="signature" placeholder="写下您的个性签名（可选）" maxlength="50">
+                </div>
+                <button type="submit" class="btn btn-primary btn-large">开始游戏</button>
+            </form>
+        </div>
+    </div>
+
+    <header>
+        <div class="header-content">
+            <div class="header-left">
+                <h1>🎮 俄罗斯方块</h1>
+                <div class="user-info">
+                    <span class="user-name" id="current-username">玩家</span>
+                    <span class="user-signature" id="current-signature"></span>
+                </div>
+            </div>
+            <div class="header-right">
+                <button id="settings-btn" class="icon-btn" title="设置">⚙️</button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <div class="game-container">
+            <div class="game-info">
+                <div class="score-panel">
+                    <h2>游戏信息</h2>
+                    <div class="info-item">
+                        <span class="label">分数:</span>
+                        <span id="score" class="value">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">关卡:</span>
+                        <span id="level" class="value">第1关</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">行数:</span>
+                        <span id="lines" class="value">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">消灭方块:</span>
+                        <span id="blocks-cleared" class="value">0</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">游戏时间:</span>
+                        <span id="game-time" class="value">00:00</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">下一个:</span>
+                        <canvas id="next-piece" width="80" height="80"></canvas>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button id="start-btn" class="btn btn-primary">开始游戏</button>
+                    <button id="restart-btn" class="btn btn-secondary" disabled>重新开始</button>
+                    <button id="pause-btn" class="btn btn-secondary" disabled>暂停</button>
+                </div>
+
+                <div class="instructions">
+                    <h3>操作说明</h3>
+                    <ul>
+                        <li>← → : 左右移动</li>
+                        <li>↑ : 旋转</li>
+                        <li>↓ : 加速下降</li>
+                        <li>空格 : 瞬间下落</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="game-center">
+                <!-- 关卡选择面板 -->
+                <div class="level-select-panel">
+                    <h3>选择关卡</h3>
+                    <div id="level-buttons" class="level-buttons">
+                        <!-- 关卡按钮将通过JS动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 倒计时和目标显示 -->
+                <div class="level-progress-panel">
+                    <div class="level-info">
+                        <span id="current-level-display">第1关</span>
+                        <span id="level-target">目标: 0/10 行</span>
+                    </div>
+                    <div class="countdown-display" id="countdown-display">--:--</div>
+                </div>
+
+                <div class="game-board-container">
+                    <canvas id="game-board" width="300" height="600"></canvas>
+                    <!-- 特效显示区域 -->
+                    <div id="effect-overlay" class="effect-overlay"></div>
+                    <div id="game-over" class="overlay hidden">
+                        <div class="overlay-content">
+                            <h2>游戏结束!</h2>
+                            <p>最终分数: <span id="final-score">0</span></p>
+                            <p>通关关卡: <span id="final-level">第1关</span></p>
+                            <p>游戏时间: <span id="final-time">00:00</span></p>
+                            <button id="play-again-btn" class="btn btn-primary">再玩一次</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 道具栏 -->
+                <div class="powerups-panel">
+                    <h3>道具</h3>
+                    <div class="powerups-grid">
+                        <button id="powerup-skip" class="powerup-btn" title="跳过当前方块">
+                            <span class="powerup-icon-small">⏭️</span>
+                            <span class="powerup-count-small" id="skip-count">0</span>
+                        </button>
+                        <button id="powerup-clear-line" class="powerup-btn" title="清除最底下一行">
+                            <span class="powerup-icon-small">🗑️</span>
+                            <span class="powerup-count-small" id="clear-line-count">0</span>
+                        </button>
+                        <button id="powerup-clear-block" class="powerup-btn" title="清除随机方块">
+                            <span class="powerup-icon-small">✨</span>
+                            <span class="powerup-count-small" id="clear-block-count">0</span>
+                        </button>
+                        <button id="powerup-slow" class="powerup-btn" title="减速5秒">
+                            <span class="powerup-icon-small">🐌</span>
+                            <span class="powerup-count-small" id="slow-count">0</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="leaderboard-panel">
+                <h2>🏆 排行榜</h2>
+                <div id="leaderboard-list" class="leaderboard-list">
+                    <p class="empty-message">暂无记录</p>
+                </div>
+                <button id="clear-leaderboard-btn" class="btn btn-small">清空排行榜</button>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2024 俄罗斯方块游戏 | 享受游戏的乐趣！</p>
+        </div>
+    </footer>
+
+    <script src="game.js"></script>
+</body>
+</html>
